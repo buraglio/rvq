@@ -85,3 +85,9 @@ func TestPeerRoutesAndRPKI(t *testing.T) {
 		t.Fatal("rpki needs --prefix or --asn")
 	}
 }
+
+func TestVersion(t *testing.T) {
+	if c, out, _ := do("version"); c != 0 || !strings.HasPrefix(out, "rvq ") {
+		t.Fatalf("%d %q", c, out)
+	}
+}

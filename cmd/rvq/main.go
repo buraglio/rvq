@@ -26,12 +26,19 @@ history:
 common flags: --format table|json|ndjson|csv   --api-key KEY (or RVQ_API_KEY)
 `
 
+// version is set at release time via -ldflags.
+var version = "dev"
+
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(stderr, usage)
 		return 2
+	}
+	if args[0] == "version" || args[0] == "--version" {
+		fmt.Fprintln(stdout, "rvq", version)
+		return 0
 	}
 	cmds := map[string]func([]string, io.Writer, io.Writer) int{
 		"asn": cmdASN, "prefix": cmdPrefix, "peers": cmdPeers, "collectors": cmdCollectors,
