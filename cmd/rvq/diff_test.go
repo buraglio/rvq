@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -58,5 +59,18 @@ func TestPairsStepThins(t *testing.T) {
 	p := pairs(snaps, time.Time{}, 24*time.Hour)
 	if len(p) != 2 { // kept: h0, h24, h48
 		t.Fatalf("%d pairs", len(p))
+	}
+}
+
+func TestBackfillArgs(t *testing.T) {
+	if c, _, _ := do("backfill"); c != 2 {
+		t.Fatal("asn required")
+	}
+	if c, _, e := do("backfill", "--asn", "1", "--backend", "bgpkit"); c != 2 || !strings.Contains(e, "unknown backend") {
+		t.Fatalf("%d %s", c, e)
+	}
+	c, out, _ := do("backfill", "--asn", "13335", "--collector", "route-views.sg", "--since", "2026-12-01", "--step", "7d", "--dry-run")
+	if c != 0 || !strings.Contains(out, "monocle search") || !strings.Contains(out, "-c route-views.sg") {
+		t.Fatalf("%d %q", c, out)
 	}
 }
