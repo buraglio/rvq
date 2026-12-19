@@ -126,3 +126,17 @@ func TestRPKIStateNormalized(t *testing.T) {
 		t.Fatal("norm")
 	}
 }
+
+func TestPeerRoutesLimitStopsEarly(t *testing.T) {
+	var hits int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		b, _ := os.ReadFile(filepath.Join("..", "..", "testdata", "pfp_page2.json")) // always has a next link
+		w.Write(b)
+	}))
+	defer srv.Close()
+	recs, err := fast(New("", srv.URL)).PeerRoutes(ctx, "c", 1, "1.1.1.1", PeerRouteFilter{Limit: 2})
+	if err != nil || len(recs) != 2 || hits != 1 {
+		t.Fatalf("%d recs %d hits %v", len(recs), hits, err)
+	}
+}

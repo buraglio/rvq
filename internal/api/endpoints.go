@@ -28,7 +28,7 @@ type RPKIState struct {
 type PeerRouteFilter struct {
 	Regex       string
 	Communities []string
-	Limit       int
+	Limit       int // max total records (0 = all); also used as page size, server clamps it
 }
 
 // NormRPKI unifies the API's two spellings (/prefix: not-found, /rpki: notfound).
@@ -118,12 +118,12 @@ func (c *Client) Adjacent(ctx context.Context, asn uint32, af, collector string)
 }
 
 func (c *Client) PeerRoutes(ctx context.Context, collector string, peerASN uint32, peerIP string, f PeerRouteFilter) ([]model.Record, error) {
-	return c.peerRoutesMax(ctx, collector, peerASN, peerIP, f, 0)
+	return c.peerRoutesMax(ctx, collector, peerASN, peerIP, f, f.Limit)
 }
 
 var errStop = errors.New("stop")
 
-// peerRoutesMax stops after maxRecs records (0 = all); used by tests.
+// peerRoutesMax stops after maxRecs records (0 = all).
 func (c *Client) peerRoutesMax(ctx context.Context, collector string, peerASN uint32, peerIP string, f PeerRouteFilter, maxRecs int) ([]model.Record, error) {
 	q := url.Values{}
 	if f.Regex != "" {
