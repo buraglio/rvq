@@ -35,7 +35,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	cmds := map[string]func([]string, io.Writer, io.Writer) int{
 		"asn": cmdASN, "prefix": cmdPrefix, "peers": cmdPeers, "collectors": cmdCollectors,
-		"adjacent": cmdAdjacent, "peer-routes": cmdPeerRoutes, "rpki": cmdRPKI, "snapshot": cmdSnapshot,
+		"adjacent": cmdAdjacent, "peer-routes": cmdPeerRoutes, "rpki": cmdRPKI, "snapshot": cmdSnapshot, "diff": cmdDiff,
 	}
 	if f, ok := cmds[args[0]]; ok {
 		return f(args[1:], stdout, stderr)
