@@ -131,6 +131,9 @@ func TestPeerRoutesLimitStopsEarly(t *testing.T) {
 	var hits int
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits++
+		if r.URL.Query().Get("limit") != "2" {
+			t.Errorf("limit %q", r.URL.Query().Get("limit"))
+		}
 		b, _ := os.ReadFile(filepath.Join("..", "..", "testdata", "pfp_page2.json")) // always has a next link
 		w.Write(b)
 	}))
@@ -138,5 +141,17 @@ func TestPeerRoutesLimitStopsEarly(t *testing.T) {
 	recs, err := fast(New("", srv.URL)).PeerRoutes(ctx, "c", 1, "1.1.1.1", PeerRouteFilter{Limit: 2})
 	if err != nil || len(recs) != 2 || hits != 1 {
 		t.Fatalf("%d recs %d hits %v", len(recs), hits, err)
+	}
+}
+
+func TestPeerRoutesDefaultsToMaxPage(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.URL.Query().Get("limit")
+		w.Write([]byte(`{"next":null,"count":0,"results":[]}`))
+	}))
+	defer srv.Close()
+	if _, err := fast(New("", srv.URL)).PeerRoutes(ctx, "c", 1, "1.1.1.1", PeerRouteFilter{}); err != nil || got != "10000" {
+		t.Fatalf("limit %q %v", got, err)
 	}
 }

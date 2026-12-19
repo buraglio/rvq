@@ -132,9 +132,12 @@ func (c *Client) peerRoutesMax(ctx context.Context, collector string, peerASN ui
 	for _, cm := range f.Communities {
 		q.Add("community", cm)
 	}
-	if f.Limit > 0 {
-		q.Set("limit", strconv.Itoa(f.Limit))
+	// Ask for the biggest page; the server clamps to its cap (1000 guest, 10000 key). Default page is only 100/1000.
+	page := 10000
+	if f.Limit > 0 && f.Limit < page {
+		page = f.Limit
 	}
+	q.Set("limit", strconv.Itoa(page))
 	path := "/rib/prefixes-from-peer/" + collector + "/" + u32(peerASN) + "/" + peerIP
 	var out []model.Record
 	err := c.Paginate(ctx, path, q, func(raw json.RawMessage) error {
