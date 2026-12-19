@@ -20,11 +20,11 @@ type Record struct {
 	RPKI        string    `json:"rpki,omitempty"` // only set by `prefix`
 }
 
-// ParsePath turns "2497 13335" into []uint32; AS-set braces are skipped.
+// ParsePath turns "2497 13335" into []uint32; AS-set members are flattened.
 func ParsePath(s string) []uint32 {
 	var out []uint32
-	for _, f := range strings.Fields(s) {
-		if n, err := strconv.ParseUint(strings.Trim(f, "{},"), 10, 32); err == nil {
+	for _, f := range strings.FieldsFunc(s, func(r rune) bool { return r == ' ' || r == ',' || r == '{' || r == '}' }) {
+		if n, err := strconv.ParseUint(f, 10, 32); err == nil {
 			out = append(out, uint32(n))
 		}
 	}
