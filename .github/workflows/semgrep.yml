@@ -1,0 +1,25 @@
+name: Semgrep
+
+on:
+  pull_request: {}          # diff-aware: reports only findings a PR introduces
+  workflow_dispatch: {}
+  push:
+    branches: [main]        # full scan of the default branch keeps the dashboard current
+  schedule:
+    - cron: '41 6 * * 1'    # weekly, so new rules are applied to unchanged code
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: semgrep/ci
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    if: github.actor != 'dependabot[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep ci
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
