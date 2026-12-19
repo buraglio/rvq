@@ -1,0 +1,1 @@
+[{"asn": 983, "addr": "27.111.230.208", "collector": "route-views.sg", "prefix_count": 54}, {"asn": 983, "addr": "2001:de8:4::983:1", "collector": "route-views.sg", "prefix_count": 17}, {"asn": 2497, "addr": "27.111.228.196", "collector": "route-views.sg", "prefix_count": 1086204}, {"asn": 2497, "addr": "2001:de8:4::2497:1", "collector": "route-views.sg", "prefix_count": 256720}]

@@ -1,0 +1,1 @@
+[{"asn": 6777, "addr": "2001:7f8:1::a500:6777:1", "collector": "amsix.ams", "prefix_count": 19}, {"asn": 6777, "addr": "2001:7f8:1::a500:6777:2", "collector": "amsix.ams", "prefix_count": 19}, {"asn": 8714, "addr": "195.66.225.230", "collector": "route-views.linx", "prefix_count": 39}]
