@@ -2,6 +2,14 @@
 
 Query [api.routeviews.org](https://api.routeviews.org/docs/) from the command line, keep snapshots, and see how an ASN's announcements changed over time. Pure Go, no cgo, one binary.
 
+Install with Homebrew (macOS and Linux):
+
+```
+brew install buraglio/rvq/rvq
+```
+
+Or build from source:
+
 ```
 make build            # ./rvq
 make cross            # dist/ for linux, darwin, windows, freebsd
