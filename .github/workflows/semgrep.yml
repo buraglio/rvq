@@ -1,25 +1,26 @@
-name: Semgrep
-
 on:
-  pull_request: {}          # diff-aware: reports only findings a PR introduces
   workflow_dispatch: {}
+  pull_request: {}
   push:
-    branches: [main]        # full scan of the default branch keeps the dashboard current
+    branches:
+    - main
+    - master
+    paths:
+    - .github/workflows/semgrep.yml
   schedule:
-    - cron: '41 6 * * 1'    # weekly, so new rules are applied to unchanged code
-
-permissions:
-  contents: read
-
+  # random HH:MM to avoid a load spike on GitHub Actions at 00:00
+  - cron: 7 17 * * *
+name: Semgrep
 jobs:
   semgrep:
     name: semgrep/ci
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
     container:
       image: semgrep/semgrep
-    if: github.actor != 'dependabot[bot]'
     steps:
-      - uses: actions/checkout@v4
-      - run: semgrep ci
-        env:
-          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+    - uses: actions/checkout@v6
+    - run: semgrep ci
