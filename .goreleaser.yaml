@@ -59,3 +59,16 @@ changelog:
       - "^ci:"
       - "Merge pull request"
       - "Merge branch"
+
+brews:
+  - name: rvq
+    repository:
+      owner: buraglio
+      name: homebrew-rvq
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    homepage: https://github.com/buraglio/rvq
+    description: "RouteViews query CLI: snapshots and ASN announcement diffs"
+    test: |
+      assert_match "rvq", shell_output("#{bin}/rvq version")
+    caveats: |
+      `rvq backfill` needs monocle:  brew install monocle
