@@ -18,17 +18,21 @@ func cmdBackfill(args []string, stdout, stderr io.Writer) int {
 	stepS := fs.String("step", "7d", "spacing between RIB dumps; each dump per collector is a large download")
 	backend := fs.String("backend", "monocle", "MRT tool to shell out to (monocle)")
 	dry := fs.Bool("dry-run", false, "print the commands that would run; run and store nothing")
+	allCollectors := fs.Bool("all-collectors", false, "backfill all collectors")
 	path := fs.String("store", store.DefaultPath(), "SQLite store path")
 	if _, err := parse(fs, args); err != nil {
 		return 2
 	}
 	asn, err := asnArg(*asnS)
 	if err != nil || asn == 0 {
-		fmt.Fprintln(stderr, "usage: rvq backfill --asn A --since 4mo --backend monocle [--collector C ...] [--step 7d] [--dry-run]")
+		fmt.Fprintln(stderr, "usage: rvq backfill --asn A --since 4mo --backend monocle (--collector C ... | --all-collectors) [--step 7d] [--dry-run]")
 		return 2
 	}
 	if *backend != "monocle" {
 		fmt.Fprintf(stderr, "unknown backend %q (available: monocle)\n", *backend)
+		return 2
+	}
+	if !validateCollectorScope(c.collectors, *allCollectors, false, false, stderr) {
 		return 2
 	}
 	now := time.Now().UTC()
@@ -45,7 +49,7 @@ func cmdBackfill(args []string, stdout, stderr io.Writer) int {
 	b := mrt.Monocle{}
 	ctx := context.Background()
 	cols := c.collectors
-	if len(cols) == 0 { // default: the collectors the live API has RIBs for
+	if *allCollectors {
 		if cols, err = c.client().Collectors(ctx); err != nil {
 			fmt.Fprintln(stderr, "error listing collectors (pass --collector to skip):", err)
 			return 1

@@ -18,6 +18,28 @@ type multi []string
 func (m *multi) String() string     { return strings.Join(*m, ",") }
 func (m *multi) Set(s string) error { *m = append(*m, s); return nil }
 
+func validateCollectorScope(collectors []string, all, peerScoped, allowPeer bool, stderr io.Writer) bool {
+	for _, collector := range collectors {
+		if strings.TrimSpace(collector) == "" {
+			fmt.Fprintln(stderr, "error: --collector cannot be empty")
+			return false
+		}
+	}
+	if all && len(collectors) > 0 {
+		fmt.Fprintln(stderr, "error: --all-collectors cannot be combined with --collector")
+		return false
+	}
+	if len(collectors) == 0 && !all && !peerScoped {
+		if allowPeer {
+			fmt.Fprintln(stderr, "error: select --collector, --peer-asn, or --all-collectors")
+		} else {
+			fmt.Fprintln(stderr, "error: select --collector or --all-collectors")
+		}
+		return false
+	}
+	return true
+}
+
 // common holds flags shared by every command.
 type common struct {
 	format, key string

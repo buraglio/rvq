@@ -19,9 +19,9 @@ live queries:
   rpki (--prefix P | --asn A)               RPKI validation state
 
 history:
-  snapshot --asn A [--collector C ...] [--peer-asn N] [--store PATH]
+  snapshot --asn A [--collector C ... | --all-collectors] [--peer-asn N] [--store PATH]
   diff --asn A [--since 4mo] [--collector C ...] [--step 1d] [--store PATH]
-  backfill --asn A --since 4mo --backend monocle|bgpkit [--dry-run]
+  backfill --asn A (--collector C ... | --all-collectors) [--since 4mo] [--dry-run]
 
 common flags: --format table|json|ndjson|csv   --api-key KEY (or RVQ_API_KEY)
 `

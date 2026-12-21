@@ -74,3 +74,25 @@ func TestBackfillArgs(t *testing.T) {
 		t.Fatalf("%d %q", c, out)
 	}
 }
+
+func TestBackfillScope(t *testing.T) {
+	fixtureServer(t, map[string]string{"/rib/collectors": "rib_collectors.json"})
+	for _, tc := range []struct {
+		name string
+		args []string
+		want int
+	}{
+		{"missing", nil, 2},
+		{"empty collector", []string{"--collector", ""}, 2},
+		{"conflicting collectors", []string{"--collector", "route-views.sg", "--all-collectors"}, 2},
+		{"collector", []string{"--collector", "route-views.sg"}, 0},
+		{"all", []string{"--all-collectors"}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append([]string{"backfill", "--asn", "13335", "--since", "1d", "--dry-run"}, tc.args...)
+			if code, _, stderr := do(args...); code != tc.want {
+				t.Fatalf("code=%d stderr=%s", code, stderr)
+			}
+		})
+	}
+}
