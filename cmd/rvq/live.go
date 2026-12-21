@@ -263,5 +263,8 @@ func cmdRPKI(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "usage: rvq rpki (--prefix P | --asn A)")
 		return 2
 	}
+	if err == nil && len(st) == 0 && *pfx != "" {
+		fmt.Fprintln(stderr, "no RPKI state found in RouteViews aggregate or live prefix data")
+	}
 	return emit(&c, stdout, stderr, nonNil(st), err)
 }

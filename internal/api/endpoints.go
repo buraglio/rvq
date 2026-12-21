@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"time"
@@ -23,6 +24,7 @@ type RPKIState struct {
 	OriginASN uint32    `json:"origin_asn,omitempty"`
 	State     string    `json:"state"`
 	TS        time.Time `json:"ts"`
+	Source    string    `json:"source"`
 }
 
 type PeerRouteFilter struct {
@@ -56,26 +58,36 @@ func (c *Client) ASN(ctx context.Context, asn uint32, af string) ([]string, erro
 	return out, err
 }
 
-// Prefix returns one Record per reporting peer, with RPKI state set.
-func (c *Client) Prefix(ctx context.Context, p string, strict bool) ([]model.Record, error) {
+type prefixResult struct {
+	Prefix string `json:"prefix"`
+	Origin uint32 `json:"origin_asn"`
+	RPKI   string `json:"rpki_state"`
+	Peers  []struct {
+		PeerASN   uint32    `json:"peer_asn"`
+		PeerAddr  string    `json:"peer_addr"`
+		Collector string    `json:"collector"`
+		ASPath    string    `json:"as_path"`
+		Comms     string    `json:"communities"`
+		TS        time.Time `json:"timestamp"`
+	} `json:"reporting_peers"`
+}
+
+func (c *Client) prefixResults(ctx context.Context, p string, strict bool) ([]prefixResult, error) {
 	q := url.Values{}
 	if strict {
 		q.Set("strict-match", "yes")
 	}
-	var raw []struct {
-		Prefix string `json:"prefix"`
-		Origin uint32 `json:"origin_asn"`
-		RPKI   string `json:"rpki_state"`
-		Peers  []struct {
-			PeerASN   uint32    `json:"peer_asn"`
-			PeerAddr  string    `json:"peer_addr"`
-			Collector string    `json:"collector"`
-			ASPath    string    `json:"as_path"`
-			Comms     string    `json:"communities"`
-			TS        time.Time `json:"timestamp"`
-		} `json:"reporting_peers"`
-	}
+	var raw []prefixResult
 	if err := c.Get(ctx, "/prefix/"+p, q, &raw); err != nil {
+		return nil, err
+	}
+	return raw, nil
+}
+
+// Prefix returns one Record per reporting peer, with RPKI state set.
+func (c *Client) Prefix(ctx context.Context, p string, strict bool) ([]model.Record, error) {
+	raw, err := c.prefixResults(ctx, p, strict)
+	if err != nil {
 		return nil, err
 	}
 	var out []model.Record
@@ -178,9 +190,28 @@ func (c *Client) RPKIPrefix(ctx context.Context, p string) ([]RPKIState, error) 
 		for _, m := range v.ASN {
 			for a, st := range m {
 				n, _ := strconv.ParseUint(a, 10, 32)
-				out = append(out, RPKIState{Prefix: pfx, OriginASN: uint32(n), State: NormRPKI(st), TS: v.TS})
+				out = append(out, RPKIState{Prefix: pfx, OriginASN: uint32(n), State: NormRPKI(st), TS: v.TS, Source: "rpki"})
 			}
 		}
+	}
+	if len(out) != 0 {
+		return out, nil
+	}
+	// The aggregate RPKI view can lack routes present in the live collector view.
+	routes, err := c.prefixResults(ctx, p, true)
+	if err != nil {
+		return nil, err
+	}
+	want, err := netip.ParsePrefix(p)
+	if err != nil {
+		return nil, err
+	}
+	for _, route := range routes {
+		got, err := netip.ParsePrefix(route.Prefix)
+		if err != nil || got.Masked() != want.Masked() || route.RPKI == "" {
+			continue
+		}
+		out = append(out, RPKIState{Prefix: route.Prefix, OriginASN: route.Origin, State: NormRPKI(route.RPKI), Source: "prefix"})
 	}
 	return out, nil
 }
@@ -198,7 +229,7 @@ func (c *Client) RPKIASN(ctx context.Context, asn uint32) ([]RPKIState, error) {
 	for _, v := range raw {
 		for _, m := range v.Prefix {
 			for p, st := range m {
-				out = append(out, RPKIState{Prefix: p, OriginASN: asn, State: NormRPKI(st), TS: v.TS})
+				out = append(out, RPKIState{Prefix: p, OriginASN: asn, State: NormRPKI(st), TS: v.TS, Source: "rpki"})
 			}
 		}
 	}

@@ -39,6 +39,8 @@ Work with no key and no store. Guests get 1 request/s; with a key, 10/s (`--api-
 
 `--collector` repeats. `--limit` on `peer-routes` caps total rows. Output: `--format table|json|ndjson|csv` (default: table on a terminal, ndjson when piped). An empty result is not an error.
 
+For `rpki --prefix`, if the aggregate RPKI endpoint has no result, rvq checks the exact prefix in the live collector view. The `source` field identifies `rpki` or `prefix`; the live prefix response does not provide a validation timestamp, so its timestamp is empty. Neither view establishes RPKI status for an unobserved route.
+
 ## Watching an ASN over time
 
 ```

@@ -127,6 +127,29 @@ func TestRPKIStateNormalized(t *testing.T) {
 	}
 }
 
+func TestRPKIPrefixFallback(t *testing.T) {
+	var seen []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.URL.RequestURI())
+		switch r.URL.Path {
+		case "/rpki":
+			w.Write([]byte(`{"2602:fc59::/40":null}`))
+		case "/prefix/2602:fc59::/40":
+			w.Write([]byte(`[{"prefix":"2602:fc59::/40","origin_asn":19625,"rpki_state":"valid","reporting_peers":[]},{"prefix":"2602:fc00::/32","origin_asn":1,"rpki_state":"invalid"}]`))
+		default:
+			t.Errorf("unexpected path %s", r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+	s, err := fast(New("", srv.URL)).RPKIPrefix(ctx, "2602:fc59::/40")
+	if err != nil || len(s) != 1 || s[0].OriginASN != 19625 || s[0].State != "valid" || s[0].Source != "prefix" || !s[0].TS.IsZero() {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if len(seen) != 2 || seen[1] != "/prefix/2602:fc59::/40?strict-match=yes" {
+		t.Fatalf("requests: %v", seen)
+	}
+}
+
 func TestPeerRoutesLimitStopsEarly(t *testing.T) {
 	var hits int
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
