@@ -66,6 +66,7 @@ brews:
       owner: buraglio
       name: homebrew-rvq
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    directory: Formula
     homepage: https://github.com/buraglio/rvq
     description: "RouteViews query CLI: snapshots and ASN announcement diffs"
     test: |
