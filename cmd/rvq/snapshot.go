@@ -56,13 +56,21 @@ func cmdSnapshot(args []string, stdout, stderr io.Writer) int {
 	fs := newFlags("snapshot", &c, stderr)
 	asnS := fs.String("asn", "", "origin ASN (required)")
 	peerASN := fs.Uint("peer-asn", 0, "only peers with this ASN")
+	allCollectors := fs.Bool("all-collectors", false, "query all collectors")
 	path := fs.String("store", store.DefaultPath(), "SQLite store path")
 	if _, err := parse(fs, args); err != nil {
 		return 2
 	}
 	asn, err := asnArg(*asnS)
 	if err != nil || asn == 0 {
-		fmt.Fprintln(stderr, "usage: rvq snapshot --asn A [--collector C ...] [--peer-asn N] [--store PATH]")
+		fmt.Fprintln(stderr, "usage: rvq snapshot --asn A [--collector C ... | --all-collectors] [--peer-asn N] [--store PATH]")
+		return 2
+	}
+	if *peerASN > uint(^uint32(0)) {
+		fmt.Fprintln(stderr, "error: invalid --peer-asn")
+		return 2
+	}
+	if !validateCollectorScope(c.collectors, *allCollectors, *peerASN != 0, true, stderr) {
 		return 2
 	}
 	st, err := store.Open(*path)

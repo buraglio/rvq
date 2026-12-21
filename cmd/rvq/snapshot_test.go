@@ -62,3 +62,29 @@ func TestSnapshotRequiresASN(t *testing.T) {
 		t.Fatal("want 2")
 	}
 }
+
+func TestSnapshotScope(t *testing.T) {
+	srv := snapServer(t)
+	t.Setenv("RVQ_BASE_URL", srv.URL)
+	t.Setenv("RVQ_API_KEY", "k")
+	for _, tc := range []struct {
+		name string
+		args []string
+		want int
+	}{
+		{"missing", nil, 2},
+		{"empty collector", []string{"--collector", ""}, 2},
+		{"conflicting collectors", []string{"--collector", "c1", "--all-collectors"}, 2},
+		{"peer overflow", []string{"--peer-asn", "4294967296"}, 2},
+		{"collector", []string{"--collector", "c1"}, 0},
+		{"peer", []string{"--peer-asn", "100"}, 0},
+		{"all", []string{"--all-collectors"}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append([]string{"snapshot", "--asn", "13335", "--store", filepath.Join(t.TempDir(), "s.db")}, tc.args...)
+			if code, _, stderr := do(args...); code != tc.want {
+				t.Fatalf("code=%d stderr=%s", code, stderr)
+			}
+		})
+	}
+}

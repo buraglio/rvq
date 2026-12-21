@@ -49,7 +49,9 @@ rvq snapshot --asn 13335 --collector route-views.sg --collector route-views.sydn
 rvq diff --asn 13335 --since 4mo --collector route-views.sg --collector route-views.sydney --step 1d --format csv
 ```
 
-`snapshot` queries every peer of each chosen collector (all collectors if none given: ~1,400 peers; use a key or limit with `--collector`/`--peer-asn`). It stores only routes whose origin is the ASN.
+`snapshot` requires `--collector`, `--peer-asn`, or an explicit `--all-collectors`. It queries every matching peer and stores only routes whose origin is the ASN. `--peer-asn` alone searches that peer ASN across all collectors. A full sweep can reach ~1,400 peers and may require more requests due to pagination and retries; use an API key and be considerate of this public resource. `--all-collectors` cannot be combined with `--collector`, but can be combined with `--peer-asn`.
+
+Use the same peer scope for snapshots you intend to compare: coverage is tracked per collector, so changing `--peer-asn` can produce false announcements or withdrawals.
 
 Event types: `announce`, `withdraw`, `path-change`, `origin-change`, `community-change`, and `gap`. A `gap` means a collector was covered in only one of the two snapshots, so changes there can't be told from missing data and are **not** reported as withdrawals/announcements.
 
@@ -70,7 +72,7 @@ What it does, per RIB dump time and collector:
 2. runs `monocle search -P routeviews -c <collector> -D rib -o <ASN> -t <T> -T <T+7199> --format json-line …`, which downloads the dump from archive.routeviews.org, filters by origin ASN and prints JSON lines;
 3. normalizes the lines and stores one snapshot (`source=mrt`) for that time, all collectors together, in one transaction.
 
-`--dry-run` prints those commands and runs nothing. Re-running is safe: times already stored are skipped. If `monocle` fails, nothing is stored for that time and the error is shown.
+Backfill requires at least one `--collector` or an explicit `--all-collectors`. `--dry-run` prints those commands and runs nothing. Re-running is safe: times already stored are skipped. If `monocle` fails, nothing is stored for that time and the error is shown.
 
 Cost: each dump per collector is a large download and ~30s of CPU (route-views.sydney: ~33s). 4 months at `--step 1d` across several collectors is hours. The default `--step 7d` is a compromise. Dumps exist every 2h; times are aligned to those.
 
